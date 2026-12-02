@@ -64,12 +64,20 @@ test("passkeyregistratie en een latere passkeylogin werken met user verification
 
   // Tweede login: nu al een passkey geregistreerd, dus geen registratieknop
   // meer nodig — het verificatiepaneel start de ceremonie zelf.
+  // De tussenstap /mfa/passkey is niet betrouwbaar waarneembaar: met de virtuele authenticator start het paneel de ceremonie automatisch en kan
+  // de browser binnen milliseconden doorlopen naar /app. Daarom controleren we het resultaat: een volledige sessie ontstaat pas na een door de
+  // server verwerkte passkey-assertion, en er is geen tweede passkey geregistreerd (geen registratiestap nodig).
+  const before = await prisma.webAuthnCredential.findFirstOrThrow({ where: { userId: user.id } });
+  const sessionsBefore = await prisma.session.count({ where: { userId: user.id, mfaAt: { not: null } } });
   const { rawToken: secondToken } = await createMagicLinkToken(user.id);
   await page.goto(`/auth/magic/${secondToken}`);
   await page.getByRole("button", { name: "Inloggen" }).click();
-  await expect(page).toHaveURL(/\/mfa\/passkey/);
-  await expect(page.getByRole("button", { name: "Passkey registreren" })).not.toBeVisible();
   await expect(page).toHaveURL(/\/app/);
+  const after = await prisma.webAuthnCredential.findFirstOrThrow({ where: { userId: user.id } });
+  expect(after.lastUsedAt).not.toBeNull();
+  expect(after.lastUsedAt!.getTime()).toBeGreaterThan(before.lastUsedAt?.getTime() ?? 0);
+  expect(await prisma.webAuthnCredential.count({ where: { userId: user.id } })).toBe(1);
+  expect(await prisma.session.count({ where: { userId: user.id, mfaAt: { not: null } } })).toBeGreaterThan(sessionsBefore);
 });
 
 test("zonder user verification door de authenticator wordt de passkey geweigerd", async ({ page }) => {
