@@ -56,14 +56,17 @@ async function getTransport() {
   return { transport, fromAddress: settings.fromAddress, fromName: settings.fromName };
 }
 
-export async function sendMail({ to, subject, text }: { to: string | string[]; subject: string; text: string }) {
+/** "sent": aan de SMTP-server aangeboden. "blocked-invalid": gereserveerd fictief adres. "blocked-dev": ontvanger niet toegestaan in development. */
+export type MailOutcome = "sent" | "blocked-invalid" | "blocked-dev";
+
+export async function sendMail({ to, subject, text }: { to: string | string[]; subject: string; text: string }): Promise<MailOutcome> {
   const destinations = Array.isArray(to) ? to : [to];
   // Gereserveerde fictieve adressen zijn nooit externe afleverbestemmingen.
-  if (destinations.some(address => /@[^>\s,]*\.invalid(?:[>\s,]|$)/i.test(address))) return;
+  if (destinations.some(address => /@[^>\s,]*\.invalid(?:[>\s,]|$)/i.test(address))) return "blocked-invalid";
   // Development-omgeving: alleen naar expliciet toegestane testers (DEV_MAIL_ALLOWLIST); anders niet versturen (zonder het adres te loggen).
   if (!destinations.every((address) => isRecipientAllowed(address.replace(/^.*<([^>]+)>\s*$/, "$1")))) {
     console.warn("[devGuard] E-mail niet verstuurd: ontvanger staat niet op DEV_MAIL_ALLOWLIST.");
-    return;
+    return "blocked-dev";
   }
   let timer: NodeJS.Timeout | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -86,6 +89,7 @@ export async function sendMail({ to, subject, text }: { to: string | string[]; s
   } finally {
     clearTimeout(timer);
   }
+  return "sent";
 }
 
 export async function sendTestMail(to: string) {

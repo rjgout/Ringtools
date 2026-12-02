@@ -8,10 +8,10 @@ import type { ApiClient } from "./api";
  * - `unavailable`: na alle pogingen niet gelukt; de gebruiker kan handmatig opnieuw proberen. Nooit een gok: zonder /meta wordt niets extra's aangeboden.
  * Dit bepaalt alleen wat het scherm toont. De server beslist bij het inloggen zelf welke tweede factor geldt.
  */
-export type ServerCapabilities = { nativePasskeys: boolean; nativeTotpLogin: boolean; trustedDevices: boolean; deviceLogin: boolean; deviceAutoEnroll: boolean };
+export type ServerCapabilities = { nativePasskeys: boolean; nativeTotpLogin: boolean; trustedDevices: boolean; deviceLogin: boolean; deviceAutoEnroll: boolean; declarations: boolean };
 export type CapabilityState = { status: "loading" | "ready" | "unavailable"; caps: ServerCapabilities };
 
-const NONE: ServerCapabilities = { nativePasskeys: false, nativeTotpLogin: false, trustedDevices: false, deviceLogin: false, deviceAutoEnroll: false };
+const NONE: ServerCapabilities = { nativePasskeys: false, nativeTotpLogin: false, trustedDevices: false, deviceLogin: false, deviceAutoEnroll: false, declarations: false };
 export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
 
 export function useServerCapabilities(api: Pick<ApiClient, "meta">, delays: number[] = RETRY_DELAYS_MS): CapabilityState & { retry: () => void } {
@@ -30,7 +30,7 @@ export function useServerCapabilities(api: Pick<ApiClient, "meta">, delays: numb
           if (!active) return;
           setState({
             status: "ready",
-            caps: { nativePasskeys: meta?.nativePasskeys === true, nativeTotpLogin: meta?.nativeTotpLogin === true, trustedDevices: meta?.trustedDevices === true, deviceLogin: meta?.deviceLogin === true, deviceAutoEnroll: meta?.deviceAutoEnroll === true },
+            caps: { nativePasskeys: meta?.nativePasskeys === true, nativeTotpLogin: meta?.nativeTotpLogin === true, trustedDevices: meta?.trustedDevices === true, deviceLogin: meta?.deviceLogin === true, deviceAutoEnroll: meta?.deviceAutoEnroll === true, declarations: meta?.declarations === true },
           });
         })
         .catch(() => {

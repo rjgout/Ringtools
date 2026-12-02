@@ -24,6 +24,12 @@ export function rateLimit(key: string, limit: number, windowMs: number): { allow
   return { allowed: true, retryAfterMs: 0 };
 }
 
+/** Geeft één aanvraag terug die niet door de gebruiker maar door een mislukte verzending is "opgebruikt" (zodat een storing de gebruiker niet blokkeert). */
+export function refundRateLimit(key: string): void {
+  const bucket = buckets.get(key);
+  if (bucket && bucket.count > 0) bucket.count -= 1;
+}
+
 // Opruimen van oude buckets om geheugengroei te voorkomen bij lange uptime.
 setInterval(() => {
   const now = Date.now();

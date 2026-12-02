@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { LOGIN_INTRO_DEFAULT, LOGIN_INTRO_WITH_REGISTRATION } from "@shared/loginMessages";
 import { requestMagicLinkAction, loginWithCodeAction, adminLoginAction, type ActionResult } from "@/lib/actions/auth.actions";
 
 const initialState: ActionResult = { ok: false, message: "" };
 
-export function LoginForm({ next, linkError }: { next?: string; linkError?: boolean }) {
+export function LoginForm({ next, linkError, registration = false }: { next?: string; linkError?: boolean; registration?: boolean }) {
   const [emailValue, setEmailValue] = useState("");
   const [mode, setMode] = useState<"email" | "admin">("email");
   const [emailState, emailAction, emailPending] = useActionState(requestMagicLinkAction, initialState);
@@ -48,6 +49,9 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
 
       {mode === "email" ? (
         <form action={emailAction} className="space-y-4">
+          <p className="text-sm text-[var(--text-muted)]" data-testid="login-intro">
+            {registration ? LOGIN_INTRO_WITH_REGISTRATION : LOGIN_INTRO_DEFAULT}
+          </p>
           <div>
             <label className="label" htmlFor="email">
               E-mailadres
@@ -67,7 +71,7 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
           </div>
           {next && <input type="hidden" name="redirect" value={next} />}
           <button type="submit" disabled={emailPending} className="btn-primary w-full">
-            {emailPending ? "Even geduld…" : "Stuur inloglink"}
+            {emailPending ? "Even geduld…" : "Stuur inlogcode"}
           </button>
           {emailState.message && (
             <p className={`text-center text-sm ${emailState.ok ? "text-[var(--success)]" : "text-[var(--danger)]"}`}>

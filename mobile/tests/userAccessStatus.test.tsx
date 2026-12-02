@@ -103,3 +103,33 @@ describe("Inlogscherm: hulp bij een ontbrekende code (voor iedereen gelijk, geen
     expect(screen.queryByText(/Ik heb een uitnodiging/)).toBeNull();
   });
 });
+
+describe("Inlogscherm: uitleg voor bestaande gebruikers en nieuwe kerkleden", () => {
+  async function renderLogin(declarations: boolean, message = "SERVERMELDING") {
+    const api = { requestCode: vi.fn(async () => ({ ok: true, message })), meta: vi.fn(async () => ({ apiVersion: 1, minAppVersion: "1.0.0", declarations })) };
+    auth.value = { api, signIn: vi.fn(), finishMfa: vi.fn(), finishMfaTotp: vi.fn(), signInWithDevice: vi.fn(), cancelMfa: vi.fn() };
+    const { Login } = await import("../src/screens/Login");
+    renderUi(<Login onHaveInvitation={() => {}} />);
+    return api;
+  }
+
+  it("met zelfregistratie: uitleg voor zowel bestaande gebruikers als nieuwe kerkleden, zonder tekst over uitsluitend bekende adressen", async () => {
+    await renderLogin(true);
+    const intro = await screen.findByText(/Ben je nieuw als kerklid/);
+    expect(intro.textContent).toMatch(/Heb je al een account\?/);
+    expect(document.body.textContent).not.toMatch(/bekend is bij Ringtools|alleen bekende/i);
+  });
+
+  it("zonder zelfregistratie: korte uitleg zonder registratie-aanbod", async () => {
+    await renderLogin(false);
+    expect(await screen.findByText(/Vul je e-mailadres in om in te loggen met een eenmalige code/)).toBeTruthy();
+    expect(screen.queryByText(/Ben je nieuw als kerklid/)).toBeNull();
+  });
+
+  it("na het aanvragen toont de app de melding van de server (één tekst voor inloggen en registreren)", async () => {
+    await renderLogin(true, "Eén melding voor iedereen");
+    fireEvent.change(await screen.findByLabelText("E-mailadres"), { target: { value: "nieuw@example.nl" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verder" }));
+    expect(await screen.findByText("Eén melding voor iedereen")).toBeTruthy();
+  });
+});

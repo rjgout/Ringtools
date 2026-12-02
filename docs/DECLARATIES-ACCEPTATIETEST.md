@@ -22,6 +22,18 @@ Er is **geen** automatische deployment. Migratiemap: `20261205100000_declaraties
 
 **Terugdraaien:** zet `DECLARATIONS_ENABLED=false` (module verdwijnt, gegevens blijven). Pas bij echte problemen: vorige image-tag kiezen; herstel de dump alleen als de database zelf beschadigd is.
 
+## Problemen oplossen: geen registratiecode ontvangen
+De inlogpagina geeft bewust voor iedereen dezelfde melding (geen account-enumeratie). De reden staat in de containerlog van `app`, zonder e-mailadres, code of token. Zoek op `[registratie]`:
+
+| Logregel | Betekenis en oplossing |
+|---|---|
+| `module-uit` | `DECLARATIONS_ENABLED` is niet `true` in de container (regel in het stack-bestand of variabele ontbreekt). |
+| `niet-toegestaan-dev` (ook `[devGuard] E-mail niet verstuurd`) | Adres staat niet op `DEV_MAIL_ALLOWLIST`. Voeg het volledige adres of het domein (`@ringapeldoorn.nl`) toe en werk de stack bij. |
+| `smtp-niet-geconfigureerd` | Webmin → Instellingen → E-mail is leeg of onvolledig. |
+| `smtp-fout (<type>)` | SMTP-server weigert of is onbereikbaar; gebruik de testmail in webmin. |
+| `ratelimit-adres` | Meer dan 3 aanvragen per uur voor dit adres; wacht of herstart (in-memory limiet). Mislukte verzendingen tellen niet mee. |
+| `account-bestaat` | Het adres heeft al een account: gebruik gewoon inloggen (die mail heeft een link en code). |
+
 ## Rollen en testpersonen
 Gebruik plusadressen of aparte testadressen, allemaal in de allowlist.
 
