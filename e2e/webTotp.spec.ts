@@ -42,8 +42,12 @@ async function startLogin(page: Page, userId: string) {
 }
 
 async function submitLoginCode(page: Page, code: string) {
+  // Wacht eerst tot een eerdere verzending is afgerond: tijdens het verwerken heet de knop "Even geduld…" en wist React na het antwoord het
+  // formulier. Wie al eerder invult, verliest de code bij dat wissen en de poging wordt nooit verstuurd (traag antwoord, zoals op CI).
+  const submit = page.getByRole("button", { name: "Inloggen", exact: true });
+  await expect(submit).toBeEnabled();
   await page.locator("#code").fill(code);
-  await page.getByRole("button", { name: "Inloggen", exact: true }).click();
+  await submit.click();
 }
 
 async function secretOf(userId: string) {
