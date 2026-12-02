@@ -1,3 +1,4 @@
+import { LOGIN_REQUEST_MESSAGE } from "@shared/loginMessages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { createVerifiedSession } from "@/lib/auth";
@@ -167,7 +168,7 @@ describe("Opnieuw versturen vanuit het gebruikersbeheer: bestaande beveiliging b
 });
 
 describe("Ontbrekende inlogcode: wat de server wel en niet verraadt", () => {
-  const GENERIC = "Als dit e-mailadres bekend is bij Ringtools";
+  const GENERIC = LOGIN_REQUEST_MESSAGE;
   it("onbekend adres, niet-geactiveerde uitnodiging zonder account en inactief account krijgen hetzelfde antwoord; actief account en geldige uitnodiging krijgen een code", async () => {
     const w = await world();
     await prisma.ringInvitation.create({
@@ -184,7 +185,7 @@ describe("Ontbrekende inlogcode: wat de server wel en niet verraadt", () => {
       answers.push(JSON.stringify(r.body));
     }
     expect(new Set(answers).size).toBe(1); // geen verschil in het antwoord: geen accountenumeratie
-    expect(JSON.parse(answers[0]).message).toContain(GENERIC);
+    expect(JSON.parse(answers[0]).message).toBe(GENERIC);
     expect(sendMailMock).toHaveBeenCalledTimes(2);
     expect(sendMailMock.mock.calls.map(c => (c[0] as { to: string }).to)).toEqual(["uitgenodigd@test.nl", "actief@test.nl"]);
   });
@@ -196,12 +197,19 @@ describe("Ontbrekende inlogcode: wat de server wel en niet verraadt", () => {
     expect(last).toBe(429);
   });
 
-  it("SMTP-storing bij een inlogcode geeft een zichtbare foutmelding (geen stilzwijgend verlies)", async () => {
+  it("SMTP-storing bij een inlogcode geeft hetzelfde antwoord als elk ander adres (geen accountenumeratie); de reden staat zonder adres of code in de serverlog", async () => {
     const w = await world();
     await createTestUser("HOGERAAD", "Actief Account", { ringId: w.ringA.id, email: "storing@test.nl" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
     sendMailMock.mockRejectedValueOnce(new Error("smtp down"));
     const r = await call("POST", "/auth/request-code", { body: { email: "storing@test.nl" } });
-    expect(r.status).toBe(429);
-    expect(r.body.error ?? r.body.message).toMatch(/misging|mis bij het versturen|Probeer het later/i);
+    expect(r.status).toBe(200);
+    expect(r.body.message).toBe(GENERIC);
+    const logged = JSON.stringify([...warn.mock.calls, ...err.mock.calls]);
+    expect(logged).toMatch(/Versturen inloglink mislukt|Geen inlogmail verstuurd/);
+    expect(logged).not.toContain("storing@test.nl");
+    warn.mockRestore();
+    err.mockRestore();
   });
 });

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, safeInternalPath } from "@/lib/session";
+import { env } from "@/lib/env";
 import { LoginForm } from "./LoginForm";
 
 export default async function LoginPage({
@@ -14,7 +15,7 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
-      <LoginForm next={params.next} linkError={params.error === "link-ongeldig"} />
+      <LoginForm next={params.next} linkError={params.error === "link-ongeldig"} registration={env.declarationsEnabled} />
     </main>
   );
 }

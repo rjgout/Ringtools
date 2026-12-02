@@ -1,6 +1,7 @@
 import { sendInvitationLoginCode } from "./invitationLogin";
 import { sendRegistrationCode } from "./registration";
 import { env } from "./env";
+import { LOGIN_REQUEST_MESSAGE } from "@shared/loginMessages";
 import type { User } from "@prisma/client";
 import { createMagicLinkToken, findUserByLoginEmail } from "./auth";
 import { rateLimit } from "./rateLimit";
@@ -16,7 +17,7 @@ export type LoginMailResult = { ok: boolean; message: string };
 export async function sendLoginMail(email: string, redirectTo: string | null, options: { codeOnly?: boolean } = {}): Promise<LoginMailResult> {
   const generic: LoginMailResult = {
     ok: true,
-    message: "Als dit e-mailadres bekend is bij Ringtools, is er een inloglink naar verstuurd. Controleer je mailbox.",
+    message: LOGIN_REQUEST_MESSAGE,
   };
 
   const { allowed } = rateLimit(`magic:${email}`, 5, 15 * 60 * 1000);
@@ -33,12 +34,9 @@ export async function sendLoginMail(email: string, redirectTo: string | null, op
     return generic;
   }
 
-  if (!(await deliverLoginMail(user, redirectTo, options))) {
-    return {
-      ok: false,
-      message: "Er ging iets mis bij het versturen van de inloglink. Probeer het later opnieuw of neem contact op met het ringpresidium.",
-    };
-  }
+  // Een mislukte verzending krijgt bewust hetzelfde antwoord als een gelukte of een onbekend adres: een afwijkende melding zou verraden dat het
+  // adres een account heeft. De reden (zonder adres of code) staat in de serverlog; de gebruiker kan het later opnieuw proberen.
+  if (!(await deliverLoginMail(user, redirectTo, options))) console.warn("[auth] Geen inlogmail verstuurd voor een bestaand account: verzending mislukt of geblokkeerd.");
   return generic;
 }
 

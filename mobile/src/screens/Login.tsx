@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { ApiRequestError } from "../lib/api";
 import { useServerCapabilities } from "../lib/useServerCapabilities";
+import { LOGIN_INTRO_DEFAULT, LOGIN_INTRO_WITH_REGISTRATION, LOGIN_REQUEST_MESSAGE } from "@shared/loginMessages";
 import { deviceLoginMessage, deviceLoginSupported, readDeviceKeyRef } from "../lib/deviceLogin";
 import { nativeCapabilities } from "../lib/buildProfile";
 import { getPasskeyProvider, PASSKEY_UNAVAILABLE_MESSAGE, PasskeyCancelledError, PasskeyError, passkeysUsable } from "../lib/passkeys";
@@ -52,8 +53,8 @@ export function Login({ initialEmail = "" }: { initialEmail?: string; onHaveInvi
     setBusy(true);
     setError(null);
     try {
-      await api.requestCode(email.trim());
-      setInfo("We hebben een code naar je e-mailadres gestuurd.");
+      const result = await api.requestCode(email.trim());
+      setInfo(result?.message || LOGIN_REQUEST_MESSAGE); // dezelfde melding voor bestaande en nieuwe adressen (geen account-enumeratie)
       setCode("");
       setStep("code");
     } catch (err) {
@@ -166,7 +167,7 @@ export function Login({ initialEmail = "" }: { initialEmail?: string; onHaveInvi
           <img src={logo} alt="Ringtools-logo" width="64" height="64" />
           <h1>Ringtools</h1>
           {APP_VARIANT === "dev" && <p role="note"><strong>Ontwikkelomgeving</strong> – alleen testaccounts en testgegevens.</p>}
-          <span className="muted">Welkom bij Ringtools. Vul je e-mailadres in om verder te gaan.</span>
+          <span className="muted" data-testid="login-intro">{caps.status === "ready" && caps.caps.declarations ? LOGIN_INTRO_WITH_REGISTRATION : LOGIN_INTRO_DEFAULT}</span>
         </div>
         {step === "email" && deviceLoginAvailable && (
           <div className="stack">
